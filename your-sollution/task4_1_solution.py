@@ -1,9 +1,3 @@
-"""Task 4.1. Run with Python 3.10+ and scikit-learn >= 1.7.
-
-From a clone: python your-sollution/task4_1_solution.py
-In Colab: %run task4_1_solution.py --root . --download
-"""
-
 import argparse
 import csv
 import hashlib
@@ -84,8 +78,6 @@ def graph_features(pc):
     edges = directed.maximum(directed.T).tocsr()
     degree = np.asarray(edges.sum(axis=1)).ravel()
     neighbors = diags(1 / degree) @ edges @ pc
-    # Mean GraphSAGE layer: ReLU( W_self h_i + W_neigh mean(h_j) + b ).
-    # Concatenating the two inputs lets one dense layer learn both weight blocks.
     return edges, np.column_stack((pc, neighbors))
 
 
@@ -187,22 +179,6 @@ def write_report(out, graph, baseline, y, split, n_loci, matrix, n_external):
     weakest = sorted(CLASSES, key=lambda label: stats[label]["f1-score"])[:2]
     errors = sorted(((matrix[i, j], CLASSES[i], CLASSES[j]) for i, j in zip(*matrix.nonzero())
                      if i != j), reverse=True)[:3]
-    report = [
-        "# Задание 4.1 · Классификация популяций", "",
-        f"Из 10 101 позиции {n_loci} вариабельны. Частый аллель закодирован 0, другой — 1. "
-        "Позиции стандартизированы перед PCA. Пол и ID исключены из признаков.",
-        "", f"Из {len(y)} размеченных образцов {len(train)} вошли в обучение, {len(valid)} в "
-        f"валидацию и {len(test)} во внутренний тест. Разбиение стратифицировано (seed 42). "
-        f"Все {len(y) + n_external} узлов участвовали в PCA и графе без меток (трансдукция).",
-        "", "Каждый узел связан с пятью ближайшими по евклидову расстоянию в PCA; связи "
-        "симметризованы. Слой GraphSAGE объединяет признаки узла и среднее по соседям, "
-        "затем применяет 32 ReLU и softmax. Вес класса обратно пропорционален его частоте "
-        "в обучении. По macro F1 валидации выбраны размерность из 4, 8, 16, 32, 64 "
-        f"({graph['dim']}) и эпоха {graph['epoch']} (F1 {graph['score']:.3f}, терпение 35 эпох).",
-        "", f"**Внутренний тест.** Accuracy {acc:.3f}, macro F1 {stats['macro avg']['f1-score']:.3f}. "
-        f"MLP той же ширины без соседей: macro F1 {base_f1:.3f} ({baseline['dim']} компонент).",
-        "", "| Класс | Precision | Recall | F1 | n |", "|---|---:|---:|---:|---:|",
-    ]
     for label in CLASSES:
         r = stats[label]
         report.append(f"| {label} | {r['precision']:.2f} | {r['recall']:.2f} | "
